@@ -312,6 +312,19 @@
                                 const el = document.getElementById('order-total-value'); if(el) el.textContent = toFixed2(sum);
                             }
 
+                            // Undo everything pickup mode hides, so each open starts from the full two-step form.
+                            function resetOrderFormLayout(){
+                                ['customer_name','phone','address','payment_status','delivery_type'].forEach(id => {
+                                    const el = document.getElementById(id);
+                                    const group = el ? el.closest('.form-group') : null;
+                                    if(group) group.style.display = '';
+                                });
+                                const stepNav = document.getElementById('order-step-nav'); if(stepNav) stepNav.style.display = '';
+                                const step2 = document.getElementById('order-step-2');
+                                if(step2){ step2.style.marginTop = ''; step2.style.paddingTop = ''; step2.style.borderTop = ''; }
+                                const pickupInput = document.getElementById('pickup-mode'); if(pickupInput) pickupInput.value = '0';
+                            }
+
                             window.openOrderModal = function(order, pickupMode){
                                 const form = document.getElementById('order-form'); if(!form) return;
                                 // refresh product list each time modal opens
@@ -319,6 +332,7 @@
                                 fetchProducts();
                                 // reset form fields
                                 form.reset();
+                                resetOrderFormLayout();
                                 const tbody = document.getElementById('order-items'); if(!tbody) return; tbody.innerHTML = '';
 
                                 // Handle delivery type field visibility for pickup mode
@@ -361,10 +375,6 @@
                                     const title = document.getElementById('order-modal-title'); if(title) title.textContent = 'Edit Order';
                                     const subtitle = document.getElementById('order-modal-subtitle'); if(subtitle) subtitle.textContent = 'Update customer details and order items.';
                                     const saveBtn = document.getElementById('step-save'); if(saveBtn) saveBtn.textContent = 'Update Order';
-                                    // Edit mode: always show all fields
-                                    if(deliveryGroup) deliveryGroup.style.display = '';
-                                    if(deliverySelect) deliverySelect.removeAttribute('disabled');
-                                    if(addressGroup) addressGroup.style.display = '';
                                 } else {
                                     addOrderItem();
                                     const method = document.getElementById('order-method'); if(method) method.value = 'POST';
@@ -418,27 +428,15 @@
                                         // Add spacing between the two sections
                                         if(step2){ step2.style.marginTop = '28px'; step2.style.paddingTop = '24px'; step2.style.borderTop = '1px solid #e2e8f0'; }
                                     } else {
-                                        // Normal create mode: clear pickup flag
-                                        const pickupInput = document.getElementById('pickup-mode'); if(pickupInput) pickupInput.value = '0';
-                                        // Normal create mode: show all fields
-                                        if(deliveryGroup) deliveryGroup.style.display = '';
-                                        if(deliverySelect){ deliverySelect.value = ''; deliverySelect.removeAttribute('disabled'); }
-                                        if(addressGroup) addressGroup.style.display = '';
+                                        // Normal create mode: start with empty fields
+                                        if(deliverySelect) deliverySelect.value = '';
                                         if(addressEl) addressEl.value = '';
-                                        if(customerNameGroup) customerNameGroup.style.display = '';
                                         if(customerNameEl) customerNameEl.value = '';
-                                        if(phoneGroup) phoneGroup.style.display = '';
                                         if(phoneEl) phoneEl.value = '';
-                                        if(paymentStatusGroup) paymentStatusGroup.style.display = '';
                                         if(paymentStatusEl) paymentStatusEl.value = '';
                                         const title = document.getElementById('order-modal-title'); if(title) title.textContent = 'Create New Order';
                                         const subtitle = document.getElementById('order-modal-subtitle'); if(subtitle) subtitle.textContent = 'Complete customer details then choose perfume items.';
                                         if(saveBtn) saveBtn.textContent = 'Save Order';
-
-                                        // Restore 2-step flow
-                                        if(stepNav) stepNav.style.display = '';
-                                        if(step2){ step2.style.marginTop = ''; step2.style.paddingTop = ''; step2.style.borderTop = ''; }
-                                        showOrderStep(1);
                                     }
                                 }
                                 updateOrderTotal();
