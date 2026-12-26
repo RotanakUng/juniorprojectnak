@@ -81,9 +81,24 @@ class LabelSettingsTest extends TestCase
         }
     }
 
+    public function test_every_design_prints_the_delivery_details(): void
+    {
+        foreach (array_keys(Setting::LABEL_DESIGNS) as $design) {
+            $this->actingAs($this->admin)
+                ->put('/admin/settings', ['design' => $design, 'show_logo' => '1', 'show_prices' => '1'])
+                ->assertSessionHasNoErrors();
+
+            foreach ($this->printedPages() as $page) {
+                $page->assertSee('Sokha')->assertSee('012345678')->assertSee('Phnom Penh')
+                    ->assertSee('ord0001')->assertSee('$30.00')->assertSee('VET');
+                $design === 'simple' ? $page->assertDontSee('Dior') : $page->assertSee('Dior');
+            }
+        }
+    }
+
     public function test_options_can_be_turned_off(): void
     {
-        foreach (['classic', 'address'] as $design) {
+        foreach (array_diff(array_keys(Setting::LABEL_DESIGNS), ['simple']) as $design) {
             $this->actingAs($this->admin)->put('/admin/settings', ['design' => $design]);
 
             foreach ($this->printedPages() as $page) {

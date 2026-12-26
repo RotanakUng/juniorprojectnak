@@ -10,6 +10,11 @@ class Setting extends Model
         'classic' => ['Classic', 'Everything on the label, with a full item table.'],
         'address' => ['Big address', 'Extra-large name, phone and address, with a short item list.'],
         'simple' => ['Simple', 'Name, phone, address and amount to collect. Items stay private.'],
+        'elegant' => ['Elegant', 'Centered, with a double frame and classic serif letters.'],
+        'perfume' => ['Perfume', 'A soft rounded frame with a perfume bottle drawing.'],
+        'bold' => ['Bold', 'A black banner and an extra-large phone number.'],
+        'shipping' => ['Shipping', 'Boxes like a courier parcel label, with a large delivery type.'],
+        'receipt' => ['Receipt', 'Typewriter letters and dashed lines, like a till receipt.'],
     ];
 
     public const LABEL_DEFAULTS = [

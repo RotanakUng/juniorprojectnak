@@ -54,7 +54,7 @@
                                 {{ $name }}
                             </span>
                             <p class="text-slate">{{ $description }}</p>
-                            <iframe data-design="{{ $design }}" title="{{ $name }} label preview" tabindex="-1"></iframe>
+                            <iframe data-design="{{ $design }}" title="{{ $name }} label preview" tabindex="-1" loading="lazy"></iframe>
                         </label>
                     @endforeach
                 </div>
