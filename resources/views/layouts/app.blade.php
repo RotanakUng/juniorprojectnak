@@ -2384,6 +2384,16 @@
         @yield('content')
     </div>
     <script>
+    // Use on any text placed into an HTML string (innerHTML), so it shows as text and never runs as code.
+    window.escapeHtml = function (value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    };
+
     document.addEventListener('DOMContentLoaded', function () {
         function removeAlert(alert) {
             alert.classList.add('closing');

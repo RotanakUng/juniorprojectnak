@@ -141,7 +141,7 @@
                                     if(matches.length === 0){
                                         dropdown.innerHTML = '<div class="product-dropdown-empty">' + (list.length === 0 ? 'No products yet. Add products first.' : 'No matching products.') + '</div>';
                                     } else {
-                                        dropdown.innerHTML = matches.map((n, i) => '<div class="product-dropdown-item" data-index="'+i+'" data-value="'+n.replace(/"/g,'&quot;')+'">'+n.replace(/</g,'&lt;')+'</div>').join('');
+                                        dropdown.innerHTML = matches.map((n, i) => '<div class="product-dropdown-item" data-index="'+i+'" data-value="'+escapeHtml(n)+'">'+escapeHtml(n)+'</div>').join('');
                                     }
                                     positionDropdown();
                                     dropdown.classList.add('show');
@@ -333,7 +333,7 @@
                                         const tr = document.createElement('tr');
                                         const unitPrice = Number(it.unit_price || 0);
                                         tr.innerHTML = `
-                                            <td><div class="product-autocomplete"><input type="text" name="items[${i}][product_name]" value="${String(it.product_name||'').replace(/"/g,'&quot;')}" placeholder="Select product…" required autocomplete="off"><div class="product-dropdown"></div></div></td>
+                                            <td><div class="product-autocomplete"><input type="text" name="items[${i}][product_name]" value="${escapeHtml(it.product_name)}" placeholder="Select product…" required autocomplete="off"><div class="product-dropdown"></div></div></td>
                                             <td>
                                                 <div class="qty-control">
                                                     <button type="button" class="qty-btn" onclick="changeQuantity(this, -1)">−</button>

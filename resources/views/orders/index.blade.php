@@ -388,8 +388,8 @@ window.openReceiptModal = async function (orderId) {
         if (itemsBody) {
             itemsBody.innerHTML = items.map(function (item) {
                 return '<tr>'
-                    + '<td>' + (item.product_name || '') + '</td>'
-                    + '<td>' + (item.quantity || 0) + '</td>'
+                    + '<td>' + escapeHtml(item.product_name) + '</td>'
+                    + '<td>' + escapeHtml(item.quantity || 0) + '</td>'
                     + '<td>' + formatReceiptMoney(item.unit_price) + '</td>'
                     + '<td>' + formatReceiptMoney(item.total_price) + '</td>'
                     + '</tr>';
@@ -766,30 +766,31 @@ document.addEventListener('DOMContentLoaded', function () {
         if (order.order_items && order.order_items.length > 0) {
             itemsHTML = order.order_items.map(item => `
                 <div class="order-item-line">
-                    <strong>${item.product_name || ''}</strong> · ${item.quantity || 0} x $${parseFloat(item.unit_price || 0).toFixed(2)} = $${parseFloat(item.total_price || 0).toFixed(2)}
+                    <strong>${escapeHtml(item.product_name)}</strong> · ${escapeHtml(item.quantity || 0)} x $${parseFloat(item.unit_price || 0).toFixed(2)} = $${parseFloat(item.total_price || 0).toFixed(2)}
                 </div>
             `).join('');
         }
 
-        const orderJson = JSON.stringify(order).replace(/'/g, "&apos;").replace(/"/g, "&quot;");
-        const statusSlug = (order.status || '').toLowerCase().replace(/ /g, '-');
+        const orderJson = escapeHtml(JSON.stringify(order));
+        const statusSlug = escapeHtml((order.status || '').toLowerCase().replace(/ /g, '-'));
+        const deliverySlug = escapeHtml((order.delivery_type || '').toLowerCase().replace(/ /g, '-'));
         const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
 
         return `
             <td style="width: 44px; text-align: center;"><input type="checkbox" class="order-checkbox" value="${order.id}" style="width:16px; height:16px; cursor:pointer;" onchange="updateBulkPrintState()"></td>
-            <td>${order.customer_name || ''}</td>
+            <td>${escapeHtml(order.customer_name)}</td>
             <td>${dateFormatted}</td>
-            <td><span class="delivery-badge delivery-badge-${(order.delivery_type || '').toLowerCase().replace(/ /g, '-')}">${order.delivery_type || ''}</span></td>
+            <td><span class="delivery-badge delivery-badge-${deliverySlug}">${escapeHtml(order.delivery_type)}</span></td>
             <td><div class="order-items-list">${itemsHTML}</div></td>
             <td class="col-total">$${parseFloat(order.total_price || 0).toFixed(2)}</td>
             <td class="status-cell">
                 <form action="/orders/${order.id}/status" method="POST" class="status-form">
                     <input type="hidden" name="_token" value="${csrfToken}">
                     <input type="hidden" name="_method" value="PATCH">
-                    <input type="hidden" name="status" value="${order.status || ''}" class="status-hidden-input">
+                    <input type="hidden" name="status" value="${escapeHtml(order.status)}" class="status-hidden-input">
                     <div class="status-dropdown">
                         <button type="button" class="status-trigger status-pill status-pill-${statusSlug}">
-                            <span class="status-pill-text">${order.status || ''}</span>
+                            <span class="status-pill-text">${escapeHtml(order.status)}</span>
                             <span class="dropdown-arrow">▾</span>
                         </button>
                         <div class="status-menu">
