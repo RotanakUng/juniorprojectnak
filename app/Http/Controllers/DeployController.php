@@ -19,27 +19,35 @@ class DeployController extends Controller
      */
     public function run(Request $request)
     {
-        @set_time_limit(300);
-        @ignore_user_abort(true);
+        $expectedPassword = config('services.deploy.password');
+
+        // No password configured means web deployment is off, never a default password.
+        if (!is_string($expectedPassword) || $expectedPassword === '') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Web deployment is disabled. Set DEPLOY_PASSWORD on the server.',
+            ], 503);
+        }
 
         $bodyData = json_decode($request->getContent(), true) ?? [];
         $password = $request->input('password') ?? $bodyData['password'] ?? null;
 
-        if (empty($password)) {
+        if (!is_string($password) || $password === '') {
             return response()->json([
                 'success' => false,
                 'message' => 'Password is required.',
             ], 422);
         }
 
-        $expectedPassword = env('DEPLOY_PASSWORD', 'nakdeploy2026');
-
-        if ($password !== $expectedPassword) {
+        if (!hash_equals($expectedPassword, $password)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Invalid deployment password.',
             ], 403);
         }
+
+        @set_time_limit(300);
+        @ignore_user_abort(true);
 
         $projectPath = base_path();
         $envPrefix = "export PATH={$projectPath}/node_modules/.bin:\$PATH:/usr/bin:/usr/local/bin";

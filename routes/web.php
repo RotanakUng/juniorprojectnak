@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 
 // Web Deployment Route (Password Protected)
 Route::get('/deploy', [DeployController::class, 'show'])->name('deploy.show');
-Route::post('/deploy', [DeployController::class, 'run'])->name('deploy.run');
+Route::post('/deploy', [DeployController::class, 'run'])->name('deploy.run')->middleware('throttle:5,1,deploy');
 
 // Guest routes
 Route::middleware('guest')->group(function () {

@@ -31,4 +31,9 @@ return [
         ],
     ],
 
+    // Password for the /deploy page. Leave unset to disable web deployment.
+    'deploy' => [
+        'password' => env('DEPLOY_PASSWORD'),
+    ],
+
 ];

@@ -57,7 +57,7 @@ Thank you for considering contributing to the Laravel framework! The contributio
 
 ### 1. Web Deployment (One-Click)
 
-Navigate to `/deploy` on the live domain (e.g. `https://thonlay.store/deploy`) and enter the deployment password (`nakdeploy2026` or configured `DEPLOY_PASSWORD`). The deployment pipeline automatically:
+Navigate to `/deploy` on the live domain (e.g. `https://thonlay.store/deploy`) and enter the deployment password. Set it as `DEPLOY_PASSWORD` in the server's `.env`, then run `php artisan config:cache`. If it is not set, web deployment is disabled. The deployment pipeline automatically:
 
 1. Pulls latest changes from `origin/master`.
 2. Updates Composer dependencies (`--optimize-autoloader --no-dev`).
