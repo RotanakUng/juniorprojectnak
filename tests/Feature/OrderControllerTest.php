@@ -158,4 +158,64 @@ class OrderControllerTest extends TestCase
             'server_time',
         ]);
     }
+
+    protected function makeOrder(string $name, string $status, $createdAt = null): Order
+    {
+        return Order::forceCreate([
+            'order_number' => uniqid('', true),
+            'customer_name' => $name,
+            'phone' => '098765432',
+            'address' => 'Battambang',
+            'payment_type' => 'CASH',
+            'payment_status' => 'Unpaid',
+            'delivery_type' => 'VET',
+            'status' => $status,
+            'total_price' => 10.00,
+            'created_at' => $createdAt ?? now(),
+        ]);
+    }
+
+    public function test_api_latest_only_returns_orders_matching_the_filters(): void
+    {
+        $this->makeOrder('Alice', 'Completed');
+        $this->makeOrder('Bob', 'In Progress');
+        $this->makeOrder('Carol', 'Completed', now()->subDays(3));
+
+        $names = fn (array $query) => collect(
+            $this->actingAs($this->user)
+                ->getJson('/api/orders/latest?' . http_build_query(['since_id' => 0] + $query))
+                ->assertOk()
+                ->json('orders')
+        )->pluck('customer_name')->all();
+
+        $this->assertSame(['Alice', 'Bob', 'Carol'], $names([]));
+        $this->assertSame(['Alice', 'Bob', 'Carol'], $names(['status' => 'all']));
+        $this->assertSame(['Alice', 'Carol'], $names(['status' => 'Completed']));
+        $this->assertSame(['Bob'], $names(['search' => 'Bob']));
+        $this->assertSame(['Alice', 'Bob'], $names(['date' => now()->toDateString()]));
+    }
+
+    public function test_live_sync_starts_from_newest_order_on_every_page(): void
+    {
+        for ($i = 1; $i <= 51; $i++) {
+            $order = $this->makeOrder("Customer {$i}", 'Completed', now()->subMinutes(60 - $i));
+        }
+
+        foreach (['/orders', '/orders?page=2', '/orders?status=In+Progress'] as $url) {
+            $this->actingAs($this->user)->get($url)
+                ->assertOk()
+                ->assertViewHas('latestOrderId', $order->id);
+        }
+    }
+
+    public function test_csv_export_respects_filters(): void
+    {
+        $this->makeOrder('Alice', 'Completed');
+        $this->makeOrder('Bob', 'In Progress');
+
+        $csv = $this->actingAs($this->user)->get('/orders/export/csv?status=Completed')->streamedContent();
+
+        $this->assertStringContainsString('Alice', $csv);
+        $this->assertStringNotContainsString('Bob', $csv);
+    }
 }

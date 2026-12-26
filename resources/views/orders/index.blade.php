@@ -710,7 +710,9 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     // Real-Time Live Order & Status Syncing (5-second smart background polling)
-    window.maxRenderedOrderId = {{ $orders->getCollection()->max('id') ?? 0 }};
+    window.maxRenderedOrderId = {{ $latestOrderId }};
+    // New orders belong at the top of page 1. Other pages only update the count.
+    const isFirstPage = {{ $orders->onFirstPage() ? 'true' : 'false' }};
     window.lastSyncTime = new Date().toISOString();
     let isLiveSyncing = false;
 
@@ -831,7 +833,16 @@ document.addEventListener('DOMContentLoaded', function () {
         if (isLiveSyncing) return;
         isLiveSyncing = true;
 
-        const url = '/api/orders/latest?since_id=' + window.maxRenderedOrderId + '&last_sync=' + encodeURIComponent(window.lastSyncTime);
+        const params = new URLSearchParams({
+            since_id: window.maxRenderedOrderId,
+            last_sync: window.lastSyncTime,
+        });
+        // Send the filters this page was loaded with, so only matching orders come back
+        const pageParams = new URLSearchParams(window.location.search);
+        ['search', 'status', 'date'].forEach(name => {
+            if (pageParams.has(name)) params.set(name, pageParams.get(name));
+        });
+        const url = '/api/orders/latest?' + params.toString();
 
         fetch(url)
             .then(res => res.json())
@@ -852,13 +863,15 @@ document.addEventListener('DOMContentLoaded', function () {
                         data.orders.forEach(order => {
                             if (document.querySelector(`tr[data-order-id="${order.id}"]`)) return;
 
+                            newCount++;
+                            if (!isFirstPage) return;
+
                             const tr = document.createElement('tr');
                             tr.setAttribute('data-order-id', order.id);
                             tr.className = 'new-order-glow';
                             tr.innerHTML = renderOrderRowHTML(order);
 
                             tbody.insertBefore(tr, tbody.firstChild);
-                            newCount++;
 
                             setTimeout(() => tr.classList.remove('new-order-glow'), 4500);
                         });

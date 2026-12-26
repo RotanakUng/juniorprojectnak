@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\OrderItem;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
@@ -21,16 +22,17 @@ class OrderController extends Controller
         ];
     }
 
-    public function index(Request $request)
+    /**
+     * Orders matching the search, status and date filters in the request.
+     * Shared by the list, the CSV export and the live sync so they always agree.
+     */
+    protected function filteredOrders(Request $request): Builder
     {
         $search = $request->query('search');
         $status = $request->query('status', 'all');
-        $tab = $request->query('tab', 'orders');
         $date = $request->query('date');
 
-        $perPage = 50;
-
-        $orders = Order::with('orderItems')
+        return Order::with('orderItems')
             ->when($search, function ($query, $search) {
                 return $query->where(function ($q) use ($search) {
                     $q->where('customer_name', 'like', "%{$search}%")
@@ -43,7 +45,22 @@ class OrderController extends Controller
             })
             ->when($date, function ($query, $date) {
                 return $query->whereDate('created_at', $date);
-            })
+            });
+    }
+
+    public function index(Request $request)
+    {
+        $search = $request->query('search');
+        $status = $request->query('status', 'all');
+        $tab = $request->query('tab', 'orders');
+        $date = $request->query('date');
+
+        $perPage = 50;
+
+        // Live sync starts after this ID. Read it before the list so no order is missed in between.
+        $latestOrderId = Order::max('id') ?? 0;
+
+        $orders = $this->filteredOrders($request)
             ->orderBy('created_at', 'desc')
             ->paginate($perPage)
             ->withQueryString();
@@ -55,6 +72,7 @@ class OrderController extends Controller
             'date' => $date,
             'tab' => $tab,
             'statuses' => $this->statuses(),
+            'latestOrderId' => $latestOrderId,
         ]);
     }
 
@@ -204,24 +222,7 @@ class OrderController extends Controller
 
     public function exportCsv(Request $request)
     {
-        $search = $request->query('search');
-        $status = $request->query('status', 'all');
-        $date = $request->query('date');
-
-        $orders = Order::with('orderItems')
-            ->when($search, function ($query, $search) {
-                return $query->where(function ($q) use ($search) {
-                    $q->where('customer_name', 'like', "%{$search}%")
-                      ->orWhere('order_number', 'like', "%{$search}%")
-                      ->orWhere('status', 'like', "%{$search}%");
-                });
-            })
-            ->when($status !== 'all', function ($query) use ($status) {
-                return $query->where('status', $status);
-            })
-            ->when($date, function ($query, $date) {
-                return $query->whereDate('created_at', $date);
-            })
+        $orders = $this->filteredOrders($request)
             ->orderBy('created_at', 'desc')
             ->get();
 
@@ -325,7 +326,7 @@ class OrderController extends Controller
         $sinceId = (int) $request->query('since_id', 0);
         $lastSync = $request->query('last_sync');
 
-        $newOrders = Order::with('orderItems')
+        $newOrders = $this->filteredOrders($request)
             ->where('id', '>', $sinceId)
             ->orderBy('id', 'asc')
             ->get();
