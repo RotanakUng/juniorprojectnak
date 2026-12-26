@@ -559,6 +559,7 @@
             }
         }
     </style>
+    @include('orders.partials.label-styles')
 </head>
 <body>
     <div class="bulk-header-bar no-print">
@@ -567,9 +568,10 @@
     </div>
 
     @foreach($orders as $order)
-        @include('orders.partials.receipt', ['order' => $order])
+        @include('orders.partials.label', ['order' => $order, 'label' => $label])
     @endforeach
 
+    @include('orders.partials.label-fit')
     <script>
         window.addEventListener('DOMContentLoaded', function() {
             window.print();

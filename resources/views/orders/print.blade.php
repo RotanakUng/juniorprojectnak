@@ -517,9 +517,13 @@
             }
         }
     </style>
+    @include('orders.partials.label-styles')
 </head>
 <body>
-    @include('orders.partials.receipt', ['order' => $order])
+    @include('orders.partials.label', ['order' => $order, 'label' => $label])
+    @include('orders.partials.label-fit')
+    @if($autoPrint ?? true)
     <script>window.print();</script>
+    @endif
 </body>
 </html>

@@ -1,10 +1,14 @@
+{{-- Used by Classic labels and the PDF. The PDF passes no $label, so it always shows everything. --}}
+@php($label = $label ?? \App\Models\Setting::LABEL_DEFAULTS)
 <div class="receipt-panel">
     {{-- ===== HEADER: Brand + Title + Order Meta ===== --}}
     <div class="receipt-header-row">
         <div class="brand-block">
+            @if($label['show_logo'])
             <div class="receipt-logo">
                 <img src="{{ asset('431219605_1100922654446504_1462438396502192723_n.jpg') }}" alt="Logo">
             </div>
+            @endif
             <div class="brand-text">
                 <span class="brand-name">Transcent Profumo</span>
                 <span class="label-title">Shipping Receipt</span>
@@ -70,8 +74,10 @@
                 <tr>
                     <th class="col-item">Item</th>
                     <th class="col-qty">Qty</th>
+                    @if($label['show_prices'])
                     <th class="col-price">Price</th>
                     <th class="col-total">Total</th>
+                    @endif
                 </tr>
             </thead>
             <tbody>
@@ -79,8 +85,10 @@
                     <tr>
                         <td class="col-item">{{ $item->product_name }}</td>
                         <td class="col-qty">{{ $item->quantity }}</td>
+                        @if($label['show_prices'])
                         <td class="col-price">${{ number_format($item->unit_price, 2) }}</td>
                         <td class="col-total">${{ number_format($item->total_price, 2) }}</td>
+                        @endif
                     </tr>
                 @endforeach
             </tbody>
@@ -98,4 +106,7 @@
             @endif
         </strong>
     </div>
+    @if($label['message'])
+        <div class="receipt-message">{{ $label['message'] }}</div>
+    @endif
 </div>

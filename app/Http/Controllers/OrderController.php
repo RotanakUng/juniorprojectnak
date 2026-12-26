@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\OrderActivity;
 use App\Models\OrderItem;
+use App\Models\Setting;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -341,6 +342,7 @@ class OrderController extends Controller
 
         return view('orders.print', [
             'order' => $order->load('orderItems'),
+            'label' => Setting::label(),
         ]);
     }
 
@@ -363,6 +365,7 @@ class OrderController extends Controller
 
         return view('orders.print-bulk', [
             'orders' => $orders,
+            'label' => Setting::label(),
         ]);
     }
 
