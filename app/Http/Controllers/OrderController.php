@@ -39,6 +39,15 @@ class OrderController extends Controller
                     $q->where('customer_name', 'like', "%{$search}%")
                       ->orWhere('order_number', 'like', "%{$search}%")
                       ->orWhere('status', 'like', "%{$search}%");
+
+                    if ($phone = $this->phoneSearchDigits($search)) {
+                        // Ignore spaces and symbols in saved numbers too
+                        $column = 'phone';
+                        foreach ([' ', '-', '.', '(', ')', '+'] as $symbol) {
+                            $column = "REPLACE({$column}, '{$symbol}', '')";
+                        }
+                        $q->orWhereRaw("{$column} LIKE ?", ["%{$phone}%"]);
+                    }
                 });
             })
             ->when($status !== 'all', function ($query) use ($status) {
@@ -47,6 +56,26 @@ class OrderController extends Controller
             ->when($date, function ($query, $date) {
                 return $query->whereDate('created_at', $date);
             });
+    }
+
+    /**
+     * The digits to look for when a search looks like a phone number, otherwise null.
+     */
+    protected function phoneSearchDigits(string $search): ?string
+    {
+        if (!preg_match('/^[\d\s\-.()+]+$/', $search)) {
+            return null;
+        }
+
+        $digits = preg_replace('/\D/', '', $search);
+
+        // Fewer than 4 digits is more likely an order number, and would match far too many phones
+        if (strlen($digits) < 4) {
+            return null;
+        }
+
+        // For a full number, drop the leading 0 or 855 so 012..., 12... and +855 12... all match
+        return strlen($digits) >= 8 ? preg_replace('/^(8550?|0)/', '', $digits) : $digits;
     }
 
     public function index(Request $request)

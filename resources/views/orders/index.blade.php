@@ -71,7 +71,7 @@
                 <div class="toolbar-filters">
                     <form action="{{ route('orders.index') }}" method="GET" class="search-form">
                         <input type="hidden" name="tab" value="{{ $tab }}">
-                        <input type="text" name="search" class="search-input" placeholder="Search by customer, order number, or status…" value="{{ $search }}">
+                        <input type="text" name="search" class="search-input" placeholder="Search by customer, phone, order number, or status…" value="{{ $search }}">
                         <input type="date" name="date" class="search-select" value="{{ $date }}" style="cursor: pointer;" onclick="this.showPicker()" onkeydown="if(event.key!=='Tab')event.preventDefault()" onchange="this.form.submit()">
                         <select name="status" class="search-select" onchange="this.form.submit()">
                             <option value="all">All statuses</option>

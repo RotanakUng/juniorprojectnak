@@ -217,6 +217,31 @@ class OrderControllerTest extends TestCase
             ->assertDontSee('class="order-total-bar" style="margin-top: 18px;"', false);
     }
 
+    public function test_search_finds_orders_by_phone_number(): void
+    {
+        foreach (['Plain' => '012345678', 'Spaced' => '012 345 678', 'Dashed' => '012-345-678', 'Country' => '+855 12 345 678', 'Other' => '098765432'] as $name => $phone) {
+            $this->makeOrder($name, 'Completed')->forceFill(['phone' => $phone, 'order_number' => "ord-{$name}"])->save();
+        }
+
+        $names = fn (string $search) => $this->actingAs($this->user)
+            ->get('/orders?' . http_build_query(['search' => $search]))
+            ->assertOk()
+            ->viewData('orders')->pluck('customer_name')->sort()->values()->all();
+
+        $sameCustomer = ['Country', 'Dashed', 'Plain', 'Spaced'];
+        foreach (['012345678', '012 345 678', '012-345-678', '+855 12 345 678', '+855 012 345 678', '85512345678', '12345678', '5678'] as $search) {
+            $this->assertSame($sameCustomer, $names($search), "Searching for {$search}");
+        }
+
+        $this->assertSame(['Other'], $names('098 765 432'));
+        $this->assertSame([], $names('011111111'));
+        // Short numbers are order numbers, not phones
+        $this->assertSame([], $names('345'));
+        // Other searches still work
+        $this->assertSame(['Plain'], $names('Plain'));
+        $this->assertCount(5, $names('Completed'));
+    }
+
     public function test_csv_export_respects_filters(): void
     {
         $this->makeOrder('Alice', 'Completed');
