@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\OrderActivity;
 use App\Models\User;
 use Illuminate\Http\Request;
 
@@ -11,6 +12,25 @@ class AdminController extends Controller
     {
         $users = User::orderBy('created_at', 'desc')->get();
         return view('admin.users', compact('users'));
+    }
+
+    public function activity(Request $request)
+    {
+        $search = $request->query('search');
+        $action = $request->query('action');
+        $date = $request->query('date');
+
+        $activities = OrderActivity::query()
+            ->when($search, fn ($query) => $query->where(fn ($q) => $q
+                ->where('order_number', 'like', "%{$search}%")
+                ->orWhere('user_name', 'like', "%{$search}%")))
+            ->when($action, fn ($query) => $query->where('action', $action))
+            ->when($date, fn ($query) => $query->whereDate('created_at', $date))
+            ->orderByDesc('id')
+            ->paginate(50)
+            ->withQueryString();
+
+        return view('admin.activity', compact('activities', 'search', 'action', 'date'));
     }
 
     public function store(Request $request)

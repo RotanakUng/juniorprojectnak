@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Models\OrderActivity;
 use App\Models\OrderItem;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
@@ -129,6 +130,8 @@ class OrderController extends Controller
             $total = array_sum(array_column($rows, 'total_price'));
             $order->total_price = $total;
             $order->save();
+
+            OrderActivity::record($order, 'created', [], $order->activitySnapshot());
         });
 
         return Redirect::route('orders.index')->with('success', 'Order created successfully.');
@@ -155,6 +158,8 @@ class OrderController extends Controller
         ]);
 
         DB::transaction(function () use ($order, $validated) {
+            $before = $order->activitySnapshot();
+
             $order->update([
                 'customer_name' => $validated['customer_name'],
                 'phone' => $validated['phone'],
@@ -183,6 +188,8 @@ class OrderController extends Controller
             $total = array_sum(array_column($rows, 'total_price'));
             $order->total_price = $total;
             $order->save();
+
+            OrderActivity::record($order, 'updated', $before, $order->activitySnapshot());
         });
 
         return Redirect::route('orders.index')->with('success', 'Order updated successfully.');
@@ -194,7 +201,9 @@ class OrderController extends Controller
             'status' => ['required', Rule::in($this->statuses())],
         ]);
 
+        $oldStatus = $order->status;
         $order->update(['status' => $validated['status']]);
+        OrderActivity::record($order, 'status', ['Status' => $oldStatus], ['Status' => $order->status]);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -214,8 +223,11 @@ class OrderController extends Controller
 
     public function destroy(Order $order)
     {
-        $order->orderItems()->delete();
-        $order->delete();
+        DB::transaction(function () use ($order) {
+            OrderActivity::record($order, 'deleted', $order->activitySnapshot(), []);
+            $order->orderItems()->delete();
+            $order->delete();
+        });
 
         return Redirect::route('orders.index')->with('success', 'Order deleted successfully.');
     }
@@ -286,11 +298,17 @@ class OrderController extends Controller
         return $pdf->download("receipt-{$order->order_number}.pdf");
     }
 
-    public function print(Order $order)
+    protected function completePrintedOrder(Order $order): void
     {
         if ($order->status === 'In Progress') {
             $order->update(['status' => 'Completed']);
+            OrderActivity::record($order, 'printed', ['Status' => 'In Progress'], ['Status' => 'Completed']);
         }
+    }
+
+    public function print(Order $order)
+    {
+        $this->completePrintedOrder($order);
 
         return view('orders.print', [
             'order' => $order->load('orderItems'),
@@ -311,9 +329,7 @@ class OrderController extends Controller
         }
 
         foreach ($orders as $order) {
-            if ($order->status === 'In Progress') {
-                $order->update(['status' => 'Completed']);
-            }
+            $this->completePrintedOrder($order);
         }
 
         return view('orders.print-bulk', [

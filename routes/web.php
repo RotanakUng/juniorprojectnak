@@ -48,6 +48,7 @@ Route::middleware('auth')->group(function () {
     // Admin routes
     Route::middleware('admin')->prefix('admin')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/activity', [AdminController::class, 'activity'])->name('admin.activity');
         Route::get('/users', [AdminController::class, 'index'])->name('admin.users');
         Route::post('/users', [AdminController::class, 'store'])->name('admin.users.store');
         Route::put('/users/{user}', [AdminController::class, 'update'])->name('admin.users.update');

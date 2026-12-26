@@ -1,7 +1,7 @@
 @if ($paginator->hasPages())
     <nav class="tp-pagination" role="navigation" aria-label="Pagination">
         <div class="tp-pagination-info">
-            Showing <span class="tp-pagination-bold">{{ $paginator->firstItem() }}</span> to <span class="tp-pagination-bold">{{ $paginator->lastItem() }}</span> of <span class="tp-pagination-bold">{{ $paginator->total() }}</span> orders
+            Showing <span class="tp-pagination-bold">{{ $paginator->firstItem() }}</span> to <span class="tp-pagination-bold">{{ $paginator->lastItem() }}</span> of <span class="tp-pagination-bold">{{ $paginator->total() }}</span> {{ $itemLabel ?? 'orders' }}
         </div>
 
         {{-- Mobile compact pager: Prev | Page X of Y | Next --}}

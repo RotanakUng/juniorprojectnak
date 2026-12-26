@@ -37,6 +37,28 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    /**
+     * Current details from the database, in the form shown in the activity log.
+     */
+    public function activitySnapshot(): array
+    {
+        $this->load('orderItems');
+
+        return [
+            'Customer' => $this->customer_name,
+            'Phone' => $this->phone,
+            'Address' => $this->address,
+            'Payment type' => $this->payment_type,
+            'Payment status' => $this->payment_status,
+            'Delivery' => $this->delivery_type,
+            'Status' => $this->status,
+            'Items' => $this->orderItems
+                ->map(fn (OrderItem $item) => "{$item->quantity} x {$item->product_name} (\${$item->unit_price})")
+                ->implode(', '),
+            'Total' => '$' . $this->total_price,
+        ];
+    }
+
     public function recalculateTotal(): self
     {
         $total = $this->orderItems->sum(function (OrderItem $item) {
