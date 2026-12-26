@@ -208,6 +208,15 @@ class OrderControllerTest extends TestCase
         }
     }
 
+    public function test_empty_list_still_has_a_table_for_live_orders(): void
+    {
+        $this->actingAs($this->user)->get('/orders')
+            ->assertOk()
+            ->assertSee('No orders found.')
+            ->assertSee('class="table orders-table"', false)
+            ->assertDontSee('class="order-total-bar" style="margin-top: 18px;"', false);
+    }
+
     public function test_csv_export_respects_filters(): void
     {
         $this->makeOrder('Alice', 'Completed');

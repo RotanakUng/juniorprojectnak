@@ -1911,7 +1911,6 @@
                 line-height: 1.25 !important;
             }
             .step-tabs {
-                display: flex !important;
                 width: 100% !important;
                 gap: 8px !important;
                 margin: 12px 0 16px !important;

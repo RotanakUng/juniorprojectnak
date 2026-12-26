@@ -190,7 +190,7 @@
                 </div>
 
                 @if($orders->isEmpty())
-                    <div class="empty-state">
+                    <div class="empty-state" id="orders-empty-state">
                         <div class="empty-state-icon" aria-hidden="true">📋</div>
                         <p>No orders found.</p>
                         @if($search || $status !== 'all')
@@ -201,8 +201,9 @@
                             <button type="button" class="btn btn-primary btn-small" id="empty-create-order">Create Order</button>
                         @endif
                     </div>
-                @else
-                    <div class="table-wrapper">
+                @endif
+                    {{-- Always rendered, so live sync can add the first order to an empty list --}}
+                    <div class="table-wrapper {{ $orders->isEmpty() ? 'hidden' : '' }}" id="orders-table-wrapper">
                         <table class="table orders-table">
                             <thead>
                                 <tr>
@@ -280,6 +281,7 @@
                             </tbody>
                         </table>
                     </div>
+                @if($orders->isNotEmpty())
                     <div class="order-total-bar" style="margin-top: 18px;">
                         <span style="display: inline-flex; align-items: center; gap: 8px;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
@@ -872,6 +874,8 @@ document.addEventListener('DOMContentLoaded', function () {
                             tr.innerHTML = renderOrderRowHTML(order);
 
                             tbody.insertBefore(tr, tbody.firstChild);
+                            document.getElementById('orders-empty-state')?.remove();
+                            document.getElementById('orders-table-wrapper')?.classList.remove('hidden');
 
                             setTimeout(() => tr.classList.remove('new-order-glow'), 4500);
                         });
