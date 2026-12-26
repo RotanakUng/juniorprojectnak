@@ -50,8 +50,8 @@ class DashboardController extends Controller
             case 'this_month':
                 $startDate = $today->copy()->startOfMonth();
                 $endDate = $today->copy()->endOfDay();
-                $prevStartDate = $today->copy()->subMonth()->startOfMonth();
-                $prevEndDate = $today->copy()->subMonth()->endOfMonth();
+                $prevStartDate = $today->copy()->startOfMonth()->subMonth();
+                $prevEndDate = $today->copy()->startOfMonth()->subMonth()->endOfMonth();
                 break;
             case 'custom':
                 $customDate = $request->query('date');
@@ -171,7 +171,8 @@ class DashboardController extends Controller
         // Monthly revenue for the last 6 months (always show full picture)
         $monthlyData = [];
         for ($i = 5; $i >= 0; $i--) {
-            $monthDate = Carbon::now()->subMonths($i);
+            // Go back from the 1st: from the 31st, shorter months would be skipped
+            $monthDate = Carbon::now()->startOfMonth()->subMonths($i);
             $revenue = Order::where('status', '!=', 'Cancelled')
                 ->whereMonth('created_at', $monthDate->month)
                 ->whereYear('created_at', $monthDate->year)
